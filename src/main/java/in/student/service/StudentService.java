@@ -1,6 +1,13 @@
 package in.student.service;
 
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.PutMapping;
 
 import in.student.Entity.Student;
 import in.student.dto.StudentRequest;
@@ -8,6 +15,7 @@ import in.student.dto.StudentResponse;
 import in.student.enums.Gender;
 import in.student.exception.DuplicateEmailException;
 import in.student.exception.GenderTypeException;
+import in.student.exception.ResourceNotFoundException;
 import in.student.repository.StudentRepository;
 import lombok.RequiredArgsConstructor;
 
@@ -46,6 +54,23 @@ public class StudentService {
 		return mapToResponse(savedStudent);
 	}
 				
+		public Page<Student> getAllStudents( Integer pageno,  Integer size){
+			Pageable p = PageRequest.of(pageno, size);
+			Page<Student> pages = studentRepository.findAll(p);
+			return pages;
+		}
+		
+		public StudentResponse getStudentById(Long studentId) {
+			Student student = studentRepository.findById(studentId).orElseThrow(()->
+			new ResourceNotFoundException("Student not found with id"+studentId));
+			return mapToResponse(student);
+		}
+		
+		public StudentResponse updateStudent(Long id, StudentRequest request) {
+			
+		}
+		
+		
 		private StudentResponse mapToResponse(Student student) {
 			return new StudentResponse(
 					student.getId(),

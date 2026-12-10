@@ -1,10 +1,18 @@
 package in.student.controller;
 
+import org.springframework.data.domain.Page;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.HttpStatus;
 
+import in.student.Entity.Student;
 import in.student.dto.StudentRequest;
 import in.student.dto.StudentResponse;
 import in.student.service.StudentService;
@@ -18,8 +26,19 @@ public class StudentController {
 	
 	private final StudentService studentService;
 	
-	@PostMapping("/register")
+	@ResponseStatus(HttpStatus.CREATED)
+	@PostMapping
 	public StudentResponse registerStudents(@Valid @RequestBody StudentRequest request) {
 		return studentService.registerStudent(request);
 	}
+	
+	@GetMapping
+	public Page<Student> getAllStudents(@RequestParam(defaultValue = "0") Integer pageno, @RequestParam(defaultValue = "10") Integer size) {
+		return studentService.getAllStudents(pageno, size);
+	}
+	@GetMapping("{id}")
+	public StudentResponse getStudentById(@PathVariable Long id) {
+		return studentService.getStudentById(id);
+	}
+	@PutMapping("/{id")
 }
