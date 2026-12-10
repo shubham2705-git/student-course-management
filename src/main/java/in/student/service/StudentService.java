@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import in.student.Entity.Student;
 import in.student.dto.StudentRequest;
 import in.student.dto.StudentResponse;
+import in.student.dto.StudentUpdateRequest;
 import in.student.enums.Gender;
 import in.student.exception.DuplicateEmailException;
 import in.student.exception.GenderTypeException;
@@ -62,14 +63,39 @@ public class StudentService {
 		
 		public StudentResponse getStudentById(Long studentId) {
 			Student student = studentRepository.findById(studentId).orElseThrow(()->
-			new ResourceNotFoundException("Student not found with id"+studentId));
+			new ResourceNotFoundException("Student not found with id : "+studentId));
 			return mapToResponse(student);
 		}
 		
-		public StudentResponse updateStudent(Long id, StudentRequest request) {
-			
+		public StudentResponse updateStudent(Long studentId, StudentUpdateRequest request) {
+			Student student = studentRepository.findById(studentId).orElseThrow(()->
+			new ResourceNotFoundException("Student not found with id : "+studentId));
+			student.setFirstName(request.firstName().trim());
+			student.setLastName(request.lastName().trim());
+			student.setAddress(request.address().trim());
+			student.setDob(request.dob());
+			String gender = request.gender().trim().toLowerCase();
+			if(gender.equals("male")) {
+				student.setGender(Gender.MALE);
+			}
+			else if(gender.equals("female")) {
+				student.setGender(Gender.FEMALE);
+			}
+			else if(gender.equals("others")) {
+				student.setGender(Gender.OTHERS);
+			}
+			else {
+				throw new GenderTypeException("Gender should be \"MALE\", \"FEMALE\" or \"OTHERS\"");
+			}
+			return mapToResponse(studentRepository.save(student));
 		}
-		
+	//	public boolean validateGender()
+		public String deleteStudent(Long id) {
+			Student student = studentRepository.findById(id).orElseThrow(()->
+			new ResourceNotFoundException("Student not found with id : "+id));
+			studentRepository.delete(student);
+			return "Student deleted successfully with id: "+id;
+		}
 		
 		private StudentResponse mapToResponse(Student student) {
 			return new StudentResponse(
