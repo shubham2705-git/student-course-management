@@ -1,9 +1,9 @@
 package in.student.controller;
 
-import in.student.repository.StudentRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -14,11 +14,11 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.http.HttpStatus;
 
-import in.student.Entity.Student;
+import in.student.dto.PageResponse;
+import in.student.dto.StudentPartialUpdateRequest;
 import in.student.dto.StudentRequest;
 import in.student.dto.StudentResponse;
 import in.student.dto.StudentUpdateRequest;
-import in.student.exception.ResourceNotFoundException;
 import in.student.service.StudentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -37,7 +37,7 @@ public class StudentController {
 	}
 	
 	@GetMapping
-	public Page<Student> getAllStudents(@RequestParam(defaultValue = "0") Integer pageno, @RequestParam(defaultValue = "10") Integer size) {
+	public PageResponse<StudentResponse> getAllStudents(@RequestParam(defaultValue = "0") Integer pageno, @RequestParam(defaultValue = "10") Integer size) {
 		return studentService.getAllStudents(pageno, size);
 	}
 	
@@ -55,5 +55,17 @@ public class StudentController {
 	public String deleteStudent(@PathVariable Long id) {
 		return studentService.deleteStudent(id);
 	}
+	
+	@PatchMapping("/{id}")
+	public StudentResponse updateStudentPartially(@PathVariable Long id, @RequestBody @Valid StudentPartialUpdateRequest request) {
+		return studentService.updateStudentPartially(id, request);
+	}
+	
+	
+	
+	
+	
+	
+	
 	
 }

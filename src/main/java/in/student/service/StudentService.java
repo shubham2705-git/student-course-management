@@ -1,21 +1,24 @@
 package in.student.service;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.PutMapping;
 
 import in.student.Entity.Student;
+import in.student.dto.PageResponse;
+import in.student.dto.StudentPartialUpdateRequest;
 import in.student.dto.StudentRequest;
 import in.student.dto.StudentResponse;
 import in.student.dto.StudentUpdateRequest;
 import in.student.enums.Gender;
 import in.student.exception.DuplicateEmailException;
 import in.student.exception.GenderTypeException;
+import in.student.exception.OperationNotSupportedException;
 import in.student.exception.ResourceNotFoundException;
 import in.student.repository.StudentRepository;
 import lombok.RequiredArgsConstructor;
@@ -55,15 +58,78 @@ public class StudentService {
 		return mapToResponse(savedStudent);
 	}
 				
-		public Page<Student> getAllStudents( Integer pageno,  Integer size){
+		public PageResponse<StudentResponse> getAllStudents( Integer pageno,  Integer size){
+			if(pageno < 0 || size <= 4) {
+				throw new IllegalArgumentException("page number and size of the page must be positive ans size should be greater than 4");
+			}
+			
 			Pageable p = PageRequest.of(pageno, size);
 			Page<Student> pages = studentRepository.findAll(p);
-			return pages;
+			List<StudentResponse> responses = new ArrayList<>();
+			for(Student s : pages) {
+				responses.add(mapToResponse(s));
+			}
+			return new PageResponse<>(
+					responses,
+					pages.isEmpty(),
+					pages.isFirst(),
+					pages.isLast(),
+					pages.getNumberOfElements(),
+					pages.getTotalElements(),
+					pages.getTotalPages()
+					);		
 		}
 		
-		public StudentResponse getStudentById(Long studentId) {
-			Student student = studentRepository.findById(studentId).orElseThrow(()->
-			new ResourceNotFoundException("Student not found with id : "+studentId));
+		public StudentResponse updateStudentPartially(Long id, StudentPartialUpdateRequest request) {
+			String email = request.email();
+			if(email != null && email.toLowerCase().trim().length() > 0) {
+				throw new OperationNotSupportedException("Email updation is not supported");
+			}
+			String phone = request.phone();
+			if(phone != null && phone.toLowerCase().length() > 0) {
+				throw new OperationNotSupportedException("Phone updation is not supported");
+			}
+			
+			Student student = studentRepository.findById(id).orElseThrow(()->
+			new ResourceNotFoundException("Student not found with id : "+id));
+			String firstName = request.firstName();
+			if(firstName != null && firstName.trim().length() > 0) {
+				student.setFirstName(firstName);
+			}
+			String lastName = request.lastName();
+			if(lastName != null && lastName.trim().length() > 0) {
+				student.setLastName(lastName);
+			}
+			String gender = request.gender();
+			if(gender != null) {
+				if(gender.trim().toLowerCase().equals("male")) {
+					student.setGender(Gender.MALE);
+				}
+				else if(gender.trim().toLowerCase().equals("female")) {
+					student.setGender(Gender.FEMALE);
+				}
+				else if(gender.trim().toLowerCase().equals("others")) {
+					student.setGender(Gender.OTHERS);
+				}
+				else {
+					throw new GenderTypeException("Gender should be \"MALE\", \"FEMALE\" or \"OTHERS\"");
+				}
+			}
+			LocalDate dob = request.dob();
+			if(dob != null) {
+				student.setDob(dob);
+			}
+			String address = request.address();
+			if(address != null && address.trim().length() > 0) {
+				student.setAddress(address);
+			}
+			return mapToResponse(student);
+			
+		}
+		
+		public StudentResponse getStudentById(Long id) {
+			Student student = studentRepository.findById(id).orElseThrow(()->
+			new ResourceNotFoundException("Student not found with id : "+id));
 			return mapToResponse(student);
 		}
 		
@@ -102,8 +168,8 @@ public class StudentService {
 					student.getId(),
 					student.getFirstName()+" "+student.getLastName(),
 					student.getEmail(),
-					student.getAddress(),
 					student.getPhone(),
+					student.getAddress(),
 					student.getGender().name(),
 					student.getDob(),
 					student.getCreatedAt(),
