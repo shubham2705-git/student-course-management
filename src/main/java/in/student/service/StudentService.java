@@ -3,6 +3,7 @@ package in.student.service;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -29,34 +30,22 @@ public class StudentService {
 	
 	private final StudentRepository studentRepository;
 	
-	public StudentResponse registerStudent(StudentRequest request) {
-		String email = request.email().trim().toLowerCase();
-		if(studentRepository.existsByEmail(email)) {
-			throw new DuplicateEmailException("Student already exists with email "+email);
+		public StudentResponse registerStudent(StudentRequest request) {
+			String email = request.email().trim().toLowerCase();
+			if(studentRepository.existsByEmail(email)) {
+				throw new DuplicateEmailException("Student already exists with email "+email);
+			}
+			Student student = new Student();
+			student.setFirstName(request.firstName().trim());
+			student.setLastName(request.lastName().trim());
+			student.setEmail(email);
+			student.setPhone(request.phone().trim());
+			student.setGender(validateGender(request.gender()));
+			student.setDob(request.dob());
+			student.setAddress(request.address());
+			Student savedStudent = studentRepository.save(student);
+			return mapToResponse(savedStudent);
 		}
-		Student student = new Student();
-		student.setFirstName(request.firstName().trim());
-		student.setLastName(request.lastName().trim());
-		student.setEmail(email);
-		student.setPhone(request.phone().trim());
-		String gender = request.gender().trim().toLowerCase();
-		if(gender.equals("male")) {
-			student.setGender(Gender.MALE);
-		}
-		else if(gender.equals("female")) {
-			student.setGender(Gender.FEMALE);
-		}
-		else if(gender.equals("others")) {
-			student.setGender(Gender.OTHERS);
-		}
-		else {
-			throw new GenderTypeException("Gender should be \"MALE\", \"FEMALE\" or \"OTHERS\"");
-		}
-		student.setDob(request.dob());
-		student.setAddress(request.address());
-		Student savedStudent = studentRepository.save(student);
-		return mapToResponse(savedStudent);
-	}
 				
 		public PageResponse<StudentResponse> getAllStudents( Integer pageno,  Integer size){
 			if(pageno < 0 || size <= 4) {
@@ -86,12 +75,11 @@ public class StudentService {
 				throw new OperationNotSupportedException("Email updation is not supported");
 			}
 			String phone = request.phone();
-			if(phone != null && phone.toLowerCase().length() > 0) {
+			if(phone != null && phone.toLowerCase().trim().length() > 0) {
 				throw new OperationNotSupportedException("Phone updation is not supported");
 			}
 			
-			Student student = studentRepository.findById(id).orElseThrow(()->
-			new ResourceNotFoundException("Student not found with id : "+id));
+			Student student = getStudentByIdMethod(id);
 			String firstName = request.firstName();
 			if(firstName != null && firstName.trim().length() > 0) {
 				student.setFirstName(firstName);
@@ -102,18 +90,7 @@ public class StudentService {
 			}
 			String gender = request.gender();
 			if(gender != null) {
-				if(gender.trim().toLowerCase().equals("male")) {
-					student.setGender(Gender.MALE);
-				}
-				else if(gender.trim().toLowerCase().equals("female")) {
-					student.setGender(Gender.FEMALE);
-				}
-				else if(gender.trim().toLowerCase().equals("others")) {
-					student.setGender(Gender.OTHERS);
-				}
-				else {
-					throw new GenderTypeException("Gender should be \"MALE\", \"FEMALE\" or \"OTHERS\"");
-				}
+				student.setGender(validateGender(gender));
 			}
 			LocalDate dob = request.dob();
 			if(dob != null) {
@@ -128,39 +105,56 @@ public class StudentService {
 		}
 		
 		public StudentResponse getStudentById(Long id) {
-			Student student = studentRepository.findById(id).orElseThrow(()->
-			new ResourceNotFoundException("Student not found with id : "+id));
+			Student student = getStudentByIdMethod(id);
 			return mapToResponse(student);
 		}
 		
-		public StudentResponse updateStudent(Long studentId, StudentUpdateRequest request) {
-			Student student = studentRepository.findById(studentId).orElseThrow(()->
-			new ResourceNotFoundException("Student not found with id : "+studentId));
+		public StudentResponse updateStudent(Long id, StudentUpdateRequest request) {
+			Student student = getStudentByIdMethod(id);
 			student.setFirstName(request.firstName().trim());
 			student.setLastName(request.lastName().trim());
 			student.setAddress(request.address().trim());
 			student.setDob(request.dob());
-			String gender = request.gender().trim().toLowerCase();
-			if(gender.equals("male")) {
-				student.setGender(Gender.MALE);
-			}
-			else if(gender.equals("female")) {
-				student.setGender(Gender.FEMALE);
-			}
-			else if(gender.equals("others")) {
-				student.setGender(Gender.OTHERS);
-			}
-			else {
-				throw new GenderTypeException("Gender should be \"MALE\", \"FEMALE\" or \"OTHERS\"");
-			}
+			student.setGender(validateGender(request.gender()));;
 			return mapToResponse(studentRepository.save(student));
 		}
-	//	public boolean validateGender()
+		public Gender validateGender(String gender) {
+		    switch (gender.trim().toLowerCase()) {
+		        case "male":
+		            return Gender.MALE;
+		        case "female":
+		            return Gender.FEMALE;
+		        case "others":
+		            return Gender.OTHERS;
+		        default:
+		            throw new GenderTypeException(
+		                "Gender should be \"MALE\", \"FEMALE\" or \"OTHERS\""
+		            );
+		    }
+		}
 		public String deleteStudent(Long id) {
-			Student student = studentRepository.findById(id).orElseThrow(()->
-			new ResourceNotFoundException("Student not found with id : "+id));
+			Student student = getStudentByIdMethod(id);
 			studentRepository.delete(student);
 			return "Student deleted successfully with id: "+id;
+		}
+		public List<StudentResponse> searchStudentByName(String name) {
+			List<Student> students = studentRepository.searchByName(name);
+			List<StudentResponse> response = new ArrayList<>();
+			for(Student s : students) {
+				response.add(mapToResponse(s));
+			}
+			return response;
+		}
+		public Optional<StudentResponse> getStudentByEmail(String email){
+			return studentRepository.searchByEmail(email);
+		}
+		public Student getStudentByIdMethod(Long id) {
+		    return studentRepository.findById(id)
+		            .orElseThrow(() ->
+		                new ResourceNotFoundException(
+		                    "Student not found with id : " + id
+		                )
+		            );
 		}
 		
 		private StudentResponse mapToResponse(Student student) {
