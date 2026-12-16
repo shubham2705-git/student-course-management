@@ -52,7 +52,7 @@ public class StudentController {
 	public StudentResponse updateStudentById(@PathVariable Long id, @Valid @RequestBody StudentUpdateRequest request) {
 		return studentService.updateStudent(id, request);
 	}
-//	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@ResponseStatus(HttpStatus.NO_CONTENT)
 	@DeleteMapping("/{id}")
 	public String deleteStudent(@PathVariable Long id) {
 		return studentService.deleteStudent(id);

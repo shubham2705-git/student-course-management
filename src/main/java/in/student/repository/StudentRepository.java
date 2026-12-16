@@ -19,9 +19,9 @@ public interface StudentRepository extends JpaRepository<Student, Long>{
 			where lower(s.firstName) like lower(concat('%',:name,'%'))
 			or lower(s.lastName) like lower(concat('%',:name,'%'))""")
 	List<Student> searchByName(@Param("name")String name);
-	
-	@Query("select s from Student s where lower(s.email)=lower(:email)")
-	Optional<StudentResponse> searchByEmail(@Param("email") String email);
+//	
+//	@Query("select s from Student s where lower(s.email)=lower(:email)")
+//	Optional<StudentResponse> searchByEmail(@Param("email") String email);
 	
 	
 }

@@ -3,7 +3,6 @@ package in.student.service;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -145,9 +144,9 @@ public class StudentService {
 			}
 			return response;
 		}
-		public Optional<StudentResponse> getStudentByEmail(String email){
-			return studentRepository.searchByEmail(email);
-		}
+//		public Optional<StudentResponse> getStudentByEmail(String email){
+//			return studentRepository.searchByEmail(email);
+//		}
 		public Student getStudentByIdMethod(Long id) {
 		    return studentRepository.findById(id)
 		            .orElseThrow(() ->
